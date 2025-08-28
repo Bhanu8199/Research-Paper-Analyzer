@@ -1,0 +1,1009 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Academic Research Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)",
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                },
+                fontFamily: {
+                    sans: ["var(--font-sans)"],
+                }
+            },
+        }
+    };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --background: hsl(210 40% 98%);
+            --foreground: hsl(222.2 84% 4.9%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(222.2 84% 4.9%);
+            --primary: hsl(214 84% 44%);
+            --primary-foreground: hsl(210 40% 98%);
+            --secondary: hsl(262 83% 58%);
+            --secondary-foreground: hsl(210 40% 98%);
+            --muted: hsl(210 40% 96%);
+            --muted-foreground: hsl(215.4 16.3% 46.9%);
+            --accent: hsl(210 40% 96%);
+            --accent-foreground: hsl(222.2 84% 4.9%);
+            --destructive: hsl(0 84% 60%);
+            --destructive-foreground: hsl(210 40% 98%);
+            --border: hsl(214.3 31.8% 91.4%);
+            --input: hsl(214.3 31.8% 91.4%);
+            --ring: hsl(214 84% 44%);
+            --radius: 8px;
+            --font-sans: 'Inter', sans-serif;
+        }
+        
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--background);
+            color: var(--foreground);
+        }
+        
+        .sidebar-transition {
+            transition: transform 0.3s ease-in-out;
+        }
+        
+        .drag-zone {
+            transition: all 0.3s ease;
+        }
+        
+        .drag-zone.drag-over {
+            border-color: var(--primary);
+            background-color: hsl(214 84% 44% / 0.05);
+        }
+        
+        .upload-progress {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+        
+        .analysis-card {
+            background: linear-gradient(135deg, var(--card), hsl(214 84% 44% / 0.02));
+        }
+        
+        .mobile-menu {
+            transform: translateX(-100%);
+        }
+        
+        .mobile-menu.open {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-background">
+    <!-- @COMPONENT: AppLayout [Main layout wrapper with sidebar and content] -->
+    <div class="flex min-h-screen">
+        <!-- Mobile Menu Overlay -->
+        <div id="mobileOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden hidden"></div>
+        
+        <!-- Sidebar -->
+        <!-- @COMPONENT: Sidebar [Navigation sidebar with menu items] -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-card border-r border-border sidebar-transition mobile-menu lg:translate-x-0">
+            <div class="flex h-full flex-col">
+                <!-- Header -->
+                <div class="flex items-center gap-3 px-6 py-4 border-b border-border">
+                    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-brain text-primary-foreground text-sm"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-semibold text-foreground">AI Research</h1>
+                        <p class="text-xs text-muted-foreground">Academic Analyzer</p>
+                    </div>
+                    <button id="closeMobileMenu" class="ml-auto lg:hidden text-muted-foreground hover:text-foreground">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <!-- Navigation -->
+                <nav class="flex-1 px-4 py-6 space-y-2">
+                    <a href="#" data-page="dashboard" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
+                        <i class="fas fa-home w-4"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="#" data-page="upload" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
+                        <i class="fas fa-upload w-4"></i>
+                        <span>Upload</span>
+                    </a>
+                    <a href="#" data-page="library" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
+                        <i class="fas fa-book w-4"></i>
+                        <span>Library</span>
+                    </a>
+                    <a href="#" data-page="analysis" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground transition-colors">
+                        <i class="fas fa-chart-line w-4"></i>
+                        <span>Analysis</span>
+                    </a>
+                </nav>
+                
+                <!-- User Profile -->
+                <div class="p-4 border-t border-border">
+                    <div class="flex items-center gap-3 px-3 py-2">
+                        <div class="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-muted-foreground text-sm"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-foreground truncate" data-bind="user.name">Dr. Sarah Chen</p>
+                            <p class="text-xs text-muted-foreground truncate" data-bind="user.email">sarah.chen@university.edu</p>
+                        </div>
+                        <button class="text-muted-foreground hover:text-foreground">
+                            <i class="fas fa-cog text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        <!-- @END_COMPONENT: Sidebar -->
+        
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col min-w-0">
+            <!-- Header -->
+            <!-- @COMPONENT: Header [Top navigation with mobile menu toggle] -->
+            <header class="bg-card border-b border-border px-4 lg:px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <button id="mobileMenuToggle" class="lg:hidden text-muted-foreground hover:text-foreground">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <div>
+                            <h2 class="text-xl font-semibold text-foreground" id="pageTitle">AI Academic Research Analyzer</h2>
+                            <p class="text-sm text-muted-foreground" id="pageSubtitle">Advanced research paper analysis and insights</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <button class="text-muted-foreground hover:text-foreground">
+                            <i class="fas fa-bell"></i>
+                        </button>
+                        <button class="text-muted-foreground hover:text-foreground">
+                            <i class="fas fa-question-circle"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            <!-- @END_COMPONENT: Header -->
+            
+            <!-- Page Content -->
+            <div class="flex-1 p-4 lg:p-6 overflow-auto">
+                <!-- Dashboard Page -->
+                <!-- @COMPONENT: DashboardPage [Overview of research papers and analytics] -->
+                <div id="dashboardPage" class="page hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <!-- Stats Cards -->
+                        <div class="bg-card rounded-lg p-6 border border-border">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-muted-foreground">Total Papers</p>
+                                    <p class="text-2xl font-bold text-foreground" data-bind="stats.totalPapers">24</p>
+                                </div>
+                                <div class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-file-alt text-primary"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-card rounded-lg p-6 border border-border">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-muted-foreground">Analyzed</p>
+                                    <p class="text-2xl font-bold text-foreground" data-bind="stats.analyzed">18</p>
+                                </div>
+                                <div class="w-8 h-8 bg-secondary/10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-chart-bar text-secondary"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-card rounded-lg p-6 border border-border">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-muted-foreground">Citations</p>
+                                    <p class="text-2xl font-bold text-foreground" data-bind="stats.citations">342</p>
+                                </div>
+                                <div class="w-8 h-8 bg-accent rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-quote-right text-muted-foreground"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-card rounded-lg p-6 border border-border">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-muted-foreground">Research Areas</p>
+                                    <p class="text-2xl font-bold text-foreground" data-bind="stats.researchAreas">7</p>
+                                </div>
+                                <div class="w-8 h-8 bg-muted rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-tags text-muted-foreground"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Papers -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-card rounded-lg border border-border">
+                            <div class="p-6 border-b border-border">
+                                <h3 class="text-lg font-semibold text-foreground">Recent Papers</h3>
+                            </div>
+                            <div class="p-6 space-y-4">
+                                <!-- @MAP: recentPapers.map(paper => ( -->
+                                <div class="flex items-start gap-4" data-mock="true">
+                                    <div class="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                                    <div class="flex-1 min-w-0">
+                                        <h4 class="text-sm font-medium text-foreground truncate" data-bind="paper.title">Deep Learning Applications in Climate Science</h4>
+                                        <p class="text-xs text-muted-foreground mt-1" data-bind="paper.authors">Smith, J. et al.</p>
+                                        <p class="text-xs text-muted-foreground" data-bind="paper.uploadDate">Uploaded 2 days ago</p>
+                                    </div>
+                                    <span class="px-2 py-1 bg-accent text-accent-foreground text-xs rounded-md" data-bind="paper.status">Analyzed</span>
+                                </div>
+                                
+                                <div class="flex items-start gap-4" data-mock="true">
+                                    <div class="w-2 h-2 bg-secondary rounded-full mt-2 flex-shrink-0"></div>
+                                    <div class="flex-1 min-w-0">
+                                        <h4 class="text-sm font-medium text-foreground truncate">Machine Learning in Genomics Research</h4>
+                                        <p class="text-xs text-muted-foreground mt-1">Johnson, A. et al.</p>
+                                        <p class="text-xs text-muted-foreground">Uploaded 5 days ago</p>
+                                    </div>
+                                    <span class="px-2 py-1 bg-muted text-muted-foreground text-xs rounded-md">Processing</span>
+                                </div>
+                                
+                                <div class="flex items-start gap-4" data-mock="true">
+                                    <div class="w-2 h-2 bg-muted rounded-full mt-2 flex-shrink-0"></div>
+                                    <div class="flex-1 min-w-0">
+                                        <h4 class="text-sm font-medium text-foreground truncate">Neural Networks for Medical Diagnosis</h4>
+                                        <p class="text-xs text-muted-foreground mt-1">Brown, M. et al.</p>
+                                        <p class="text-xs text-muted-foreground">Uploaded 1 week ago</p>
+                                    </div>
+                                    <span class="px-2 py-1 bg-accent text-accent-foreground text-xs rounded-md">Analyzed</span>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                        
+                        <!-- Analysis Insights -->
+                        <div class="bg-card rounded-lg border border-border">
+                            <div class="p-6 border-b border-border">
+                                <h3 class="text-lg font-semibold text-foreground">Analysis Insights</h3>
+                            </div>
+                            <div class="p-6 space-y-4">
+                                <div class="flex items-center gap-4 p-4 bg-primary/5 rounded-lg">
+                                    <div class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-trending-up text-primary text-sm"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-foreground">Trending Topics</p>
+                                        <p class="text-xs text-muted-foreground">Machine Learning, Climate Science</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center gap-4 p-4 bg-secondary/5 rounded-lg">
+                                    <div class="w-8 h-8 bg-secondary/10 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-network-wired text-secondary text-sm"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-foreground">Citation Networks</p>
+                                        <p class="text-xs text-muted-foreground">3 new connections identified</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center gap-4 p-4 bg-accent rounded-lg">
+                                    <div class="w-8 h-8 bg-muted rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-lightbulb text-muted-foreground text-sm"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-foreground">Research Gaps</p>
+                                        <p class="text-xs text-muted-foreground">2 potential areas identified</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: DashboardPage -->
+                
+                <!-- Upload Page -->
+                <!-- @COMPONENT: UploadPage [File upload interface with drag and drop] -->
+                <div id="uploadPage" class="page hidden">
+                    <div class="max-w-4xl mx-auto">
+                        <!-- Upload Area -->
+                        <div class="bg-card rounded-lg border border-border p-8 mb-8">
+                            <div id="uploadZone" class="drag-zone border-2 border-dashed border-border rounded-lg p-12 text-center transition-all hover:border-primary">
+                                <div class="space-y-4">
+                                    <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                                        <i class="fas fa-cloud-upload-alt text-primary text-2xl"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-lg font-semibold text-foreground mb-2">Upload Research Papers</h3>
+                                        <p class="text-muted-foreground mb-4">Drag and drop your PDF files here or click to browse</p>
+                                        <input type="file" id="fileInput" class="hidden" accept=".pdf" multiple>
+                                        <button id="browseBtn" class="bg-primary text-primary-foreground px-6 py-2 rounded-lg hover:bg-primary/90 transition-colors">
+                                            Browse Files
+                                        </button>
+                                    </div>
+                                    <p class="text-xs text-muted-foreground">Supports PDF files up to 50MB each</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Upload Queue -->
+                        <div id="uploadQueue" class="space-y-4">
+                            <!-- Upload items will be dynamically added here -->
+                        </div>
+                        
+                        <!-- Recent Uploads -->
+                        <div class="bg-card rounded-lg border border-border">
+                            <div class="p-6 border-b border-border">
+                                <h3 class="text-lg font-semibold text-foreground">Recent Uploads</h3>
+                            </div>
+                            <div class="divide-y divide-border">
+                                <!-- @MAP: recentUploads.map(upload => ( -->
+                                <div class="p-6 flex items-center justify-between" data-mock="true">
+                                    <div class="flex items-center gap-4">
+                                        <div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                                            <i class="fas fa-file-pdf text-primary"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-foreground" data-bind="upload.filename">deep-learning-climate-science.pdf</h4>
+                                            <p class="text-sm text-muted-foreground" data-bind="upload.size">2.4 MB • Uploaded 2 hours ago</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-3 py-1 bg-accent text-accent-foreground text-sm rounded-md" data-bind="upload.status">Processing</span>
+                                        <button class="text-muted-foreground hover:text-foreground">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="p-6 flex items-center justify-between" data-mock="true">
+                                    <div class="flex items-center gap-4">
+                                        <div class="w-10 h-10 bg-secondary/10 rounded-lg flex items-center justify-center">
+                                            <i class="fas fa-file-pdf text-secondary"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-foreground">machine-learning-genomics.pdf</h4>
+                                            <p class="text-sm text-muted-foreground">3.1 MB • Uploaded yesterday</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-3 py-1 bg-primary/10 text-primary text-sm rounded-md">Completed</span>
+                                        <button class="text-muted-foreground hover:text-foreground">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: UploadPage -->
+                
+                <!-- Library Page -->
+                <!-- @COMPONENT: LibraryPage [Manage and organize research papers] -->
+                <div id="libraryPage" class="page hidden">
+                    <div class="space-y-6">
+                        <!-- Search and Filters -->
+                        <div class="bg-card rounded-lg border border-border p-6">
+                            <div class="flex flex-col sm:flex-row gap-4">
+                                <div class="flex-1">
+                                    <div class="relative">
+                                        <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"></i>
+                                        <input type="text" placeholder="Search papers..." class="w-full pl-10 pr-4 py-2 border border-input rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                                    </div>
+                                </div>
+                                <div class="flex gap-2">
+                                    <select class="px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                                        <option>All Categories</option>
+                                        <option>Machine Learning</option>
+                                        <option>Climate Science</option>
+                                        <option>Genomics</option>
+                                    </select>
+                                    <select class="px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                                        <option>Sort by Date</option>
+                                        <option>Sort by Title</option>
+                                        <option>Sort by Citations</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Papers Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <!-- @MAP: papers.map(paper => ( -->
+                            <div class="bg-card rounded-lg border border-border p-6 hover:shadow-lg transition-shadow" data-mock="true">
+                                <div class="flex items-start justify-between mb-4">
+                                    <div class="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-file-alt text-primary"></i>
+                                    </div>
+                                    <button class="text-muted-foreground hover:text-foreground">
+                                        <i class="fas fa-bookmark"></i>
+                                    </button>
+                                </div>
+                                <h3 class="font-semibold text-foreground mb-2 line-clamp-2" data-bind="paper.title">Deep Learning Applications in Climate Science: A Comprehensive Review</h3>
+                                <p class="text-sm text-muted-foreground mb-3" data-bind="paper.authors">Smith, J., Johnson, A., Brown, M.</p>
+                                <div class="flex flex-wrap gap-1 mb-4">
+                                    <span class="px-2 py-1 bg-accent text-accent-foreground text-xs rounded-md" data-bind="paper.category">Machine Learning</span>
+                                    <span class="px-2 py-1 bg-muted text-muted-foreground text-xs rounded-md">Climate</span>
+                                </div>
+                                <div class="flex items-center justify-between text-sm text-muted-foreground">
+                                    <span data-bind="paper.citations">127 citations</span>
+                                    <span data-bind="paper.date">2024</span>
+                                </div>
+                                <div class="mt-4 pt-4 border-t border-border flex gap-2">
+                                    <button class="flex-1 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm hover:bg-primary/90 transition-colors" data-event="click:analyzePaper">
+                                        Analyze
+                                    </button>
+                                    <button class="px-4 py-2 border border-border rounded-lg text-sm hover:bg-accent transition-colors">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-card rounded-lg border border-border p-6 hover:shadow-lg transition-shadow" data-mock="true">
+                                <div class="flex items-start justify-between mb-4">
+                                    <div class="w-12 h-12 bg-secondary/10 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-file-alt text-secondary"></i>
+                                    </div>
+                                    <button class="text-muted-foreground hover:text-foreground">
+                                        <i class="fas fa-bookmark"></i>
+                                    </button>
+                                </div>
+                                <h3 class="font-semibold text-foreground mb-2 line-clamp-2">Machine Learning Approaches in Genomics Research</h3>
+                                <p class="text-sm text-muted-foreground mb-3">Johnson, A., Davis, R., Wilson, K.</p>
+                                <div class="flex flex-wrap gap-1 mb-4">
+                                    <span class="px-2 py-1 bg-accent text-accent-foreground text-xs rounded-md">Genomics</span>
+                                    <span class="px-2 py-1 bg-muted text-muted-foreground text-xs rounded-md">ML</span>
+                                </div>
+                                <div class="flex items-center justify-between text-sm text-muted-foreground">
+                                    <span>89 citations</span>
+                                    <span>2024</span>
+                                </div>
+                                <div class="mt-4 pt-4 border-t border-border flex gap-2">
+                                    <button class="flex-1 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm hover:bg-primary/90 transition-colors">
+                                        Analyze
+                                    </button>
+                                    <button class="px-4 py-2 border border-border rounded-lg text-sm hover:bg-accent transition-colors">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-card rounded-lg border border-border p-6 hover:shadow-lg transition-shadow" data-mock="true">
+                                <div class="flex items-start justify-between mb-4">
+                                    <div class="w-12 h-12 bg-accent rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-file-alt text-muted-foreground"></i>
+                                    </div>
+                                    <button class="text-muted-foreground hover:text-foreground">
+                                        <i class="fas fa-bookmark"></i>
+                                    </button>
+                                </div>
+                                <h3 class="font-semibold text-foreground mb-2 line-clamp-2">Neural Networks for Medical Diagnosis Systems</h3>
+                                <p class="text-sm text-muted-foreground mb-3">Brown, M., Taylor, S., Lee, J.</p>
+                                <div class="flex flex-wrap gap-1 mb-4">
+                                    <span class="px-2 py-1 bg-accent text-accent-foreground text-xs rounded-md">Medical AI</span>
+                                    <span class="px-2 py-1 bg-muted text-muted-foreground text-xs rounded-md">Neural Nets</span>
+                                </div>
+                                <div class="flex items-center justify-between text-sm text-muted-foreground">
+                                    <span>203 citations</span>
+                                    <span>2023</span>
+                                </div>
+                                <div class="mt-4 pt-4 border-t border-border flex gap-2">
+                                    <button class="flex-1 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm hover:bg-primary/90 transition-colors">
+                                        Analyze
+                                    </button>
+                                    <button class="px-4 py-2 border border-border rounded-lg text-sm hover:bg-accent transition-colors">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- @END_MAP )) -->
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: LibraryPage -->
+                
+                <!-- Analysis Page -->
+                <!-- @COMPONENT: AnalysisPage [Detailed analysis interface and results] -->
+                <div id="analysisPage" class="page">
+                    <div class="space-y-6">
+                        <!-- Analysis Header -->
+                        <div class="bg-card rounded-lg border border-border p-6">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                <div>
+                                    <h2 class="text-xl font-semibold text-foreground mb-2">Research Analysis Dashboard</h2>
+                                    <p class="text-muted-foreground">Comprehensive insights from your uploaded research papers</p>
+                                </div>
+                                <div class="flex gap-3">
+                                    <button class="bg-secondary text-secondary-foreground px-4 py-2 rounded-lg hover:bg-secondary/90 transition-colors" data-event="click:generateReport">
+                                        <i class="fas fa-file-export mr-2"></i>
+                                        Export Report
+                                    </button>
+                                    <button class="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors" data-event="click:runAnalysis">
+                                        <i class="fas fa-sync-alt mr-2"></i>
+                                        Run Analysis
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Analysis Tabs -->
+                        <div class="bg-card rounded-lg border border-border">
+                            <div class="border-b border-border">
+                                <nav class="flex space-x-8 px-6" aria-label="Tabs">
+                                    <button class="analysis-tab whitespace-nowrap py-4 px-1 border-b-2 border-primary font-medium text-sm text-primary" data-tab="overview">
+                                        Overview
+                                    </button>
+                                    <button class="analysis-tab whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm text-muted-foreground hover:text-foreground hover:border-border" data-tab="citations">
+                                        Citation Analysis
+                                    </button>
+                                    <button class="analysis-tab whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm text-muted-foreground hover:text-foreground hover:border-border" data-tab="topics">
+                                        Topic Modeling
+                                    </button>
+                                    <button class="analysis-tab whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm text-muted-foreground hover:text-foreground hover:border-border" data-tab="trends">
+                                        Research Trends
+                                    </button>
+                                </nav>
+                            </div>
+                            
+                            <!-- Overview Tab -->
+                            <div id="overviewTab" class="tab-content p-6">
+                                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    <!-- Analysis Summary -->
+                                    <div class="analysis-card rounded-lg p-6 border border-border">
+                                        <h3 class="text-lg font-semibold text-foreground mb-4">Analysis Summary</h3>
+                                        <div class="space-y-4">
+                                            <div class="flex justify-between items-center p-3 bg-primary/5 rounded-lg">
+                                                <span class="text-sm font-medium text-foreground">Papers Analyzed</span>
+                                                <span class="text-lg font-bold text-primary" data-bind="analysis.papersAnalyzed">18</span>
+                                            </div>
+                                            <div class="flex justify-between items-center p-3 bg-secondary/5 rounded-lg">
+                                                <span class="text-sm font-medium text-foreground">Key Topics Found</span>
+                                                <span class="text-lg font-bold text-secondary" data-bind="analysis.keyTopics">12</span>
+                                            </div>
+                                            <div class="flex justify-between items-center p-3 bg-accent rounded-lg">
+                                                <span class="text-sm font-medium text-foreground">Citation Connections</span>
+                                                <span class="text-lg font-bold text-foreground" data-bind="analysis.citationConnections">47</span>
+                                            </div>
+                                            <div class="flex justify-between items-center p-3 bg-muted rounded-lg">
+                                                <span class="text-sm font-medium text-foreground">Research Gaps</span>
+                                                <span class="text-lg font-bold text-muted-foreground" data-bind="analysis.researchGaps">3</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Top Research Areas -->
+                                    <div class="bg-background rounded-lg p-6 border border-border">
+                                        <h3 class="text-lg font-semibold text-foreground mb-4">Top Research Areas</h3>
+                                        <div class="space-y-3">
+                                            <!-- @MAP: topAreas.map(area => ( -->
+                                            <div class="flex items-center justify-between" data-mock="true">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-3 h-3 bg-primary rounded-full"></div>
+                                                    <span class="text-sm font-medium text-foreground" data-bind="area.name">Machine Learning</span>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <div class="w-20 h-2 bg-muted rounded-full overflow-hidden">
+                                                        <div class="h-full bg-primary rounded-full" style="width: 85%" data-bind="area.percentage"></div>
+                                                    </div>
+                                                    <span class="text-xs text-muted-foreground" data-bind="area.count">12 papers</span>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="flex items-center justify-between" data-mock="true">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-3 h-3 bg-secondary rounded-full"></div>
+                                                    <span class="text-sm font-medium text-foreground">Climate Science</span>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <div class="w-20 h-2 bg-muted rounded-full overflow-hidden">
+                                                        <div class="h-full bg-secondary rounded-full" style="width: 65%"></div>
+                                                    </div>
+                                                    <span class="text-xs text-muted-foreground">8 papers</span>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="flex items-center justify-between" data-mock="true">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-3 h-3 bg-accent rounded-full"></div>
+                                                    <span class="text-sm font-medium text-foreground">Genomics</span>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <div class="w-20 h-2 bg-muted rounded-full overflow-hidden">
+                                                        <div class="h-full bg-muted-foreground rounded-full" style="width: 45%"></div>
+                                                    </div>
+                                                    <span class="text-xs text-muted-foreground">6 papers</span>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="flex items-center justify-between" data-mock="true">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-3 h-3 bg-muted rounded-full"></div>
+                                                    <span class="text-sm font-medium text-foreground">Medical AI</span>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <div class="w-20 h-2 bg-muted rounded-full overflow-hidden">
+                                                        <div class="h-full bg-muted-foreground rounded-full" style="width: 35%"></div>
+                                                    </div>
+                                                    <span class="text-xs text-muted-foreground">4 papers</span>
+                                                </div>
+                                            </div>
+                                            <!-- @END_MAP )) -->
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Key Insights -->
+                                <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div class="bg-primary/5 rounded-lg p-6 border border-primary/20">
+                                        <div class="flex items-center gap-3 mb-4">
+                                            <div class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                                                <i class="fas fa-lightbulb text-primary"></i>
+                                            </div>
+                                            <h4 class="font-semibold text-foreground">Key Insight</h4>
+                                        </div>
+                                        <p class="text-sm text-muted-foreground" data-bind="insights.key">Strong correlation between machine learning applications and climate research methodologies across your paper collection.</p>
+                                    </div>
+                                    
+                                    <div class="bg-secondary/5 rounded-lg p-6 border border-secondary/20">
+                                        <div class="flex items-center gap-3 mb-4">
+                                            <div class="w-8 h-8 bg-secondary/10 rounded-lg flex items-center justify-center">
+                                                <i class="fas fa-search text-secondary"></i>
+                                            </div>
+                                            <h4 class="font-semibold text-foreground">Research Gap</h4>
+                                        </div>
+                                        <p class="text-sm text-muted-foreground" data-bind="insights.gap">Limited cross-domain studies between genomics and climate science despite potential methodological overlap.</p>
+                                    </div>
+                                    
+                                    <div class="bg-accent rounded-lg p-6 border border-border">
+                                        <div class="flex items-center gap-3 mb-4">
+                                            <div class="w-8 h-8 bg-muted rounded-lg flex items-center justify-center">
+                                                <i class="fas fa-arrow-trend-up text-muted-foreground"></i>
+                                            </div>
+                                            <h4 class="font-semibold text-foreground">Trend Alert</h4>
+                                        </div>
+                                        <p class="text-sm text-muted-foreground" data-bind="insights.trend">Increasing focus on explainable AI methods in medical diagnosis applications over the past two years.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Other tab contents would be similar but hidden by default -->
+                            <div id="citationsTab" class="tab-content p-6 hidden">
+                                <div class="text-center py-12">
+                                    <i class="fas fa-chart-network text-4xl text-muted-foreground mb-4"></i>
+                                    <h3 class="text-lg font-semibold text-foreground mb-2">Citation Network Analysis</h3>
+                                    <p class="text-muted-foreground">Interactive citation network visualization will be displayed here</p>
+                                </div>
+                            </div>
+                            
+                            <div id="topicsTab" class="tab-content p-6 hidden">
+                                <div class="text-center py-12">
+                                    <i class="fas fa-sitemap text-4xl text-muted-foreground mb-4"></i>
+                                    <h3 class="text-lg font-semibold text-foreground mb-2">Topic Modeling Results</h3>
+                                    <p class="text-muted-foreground">Advanced topic clustering and modeling results will appear here</p>
+                                </div>
+                            </div>
+                            
+                            <div id="trendsTab" class="tab-content p-6 hidden">
+                                <div class="text-center py-12">
+                                    <i class="fas fa-chart-line text-4xl text-muted-foreground mb-4"></i>
+                                    <h3 class="text-lg font-semibold text-foreground mb-2">Research Trends Analysis</h3>
+                                    <p class="text-muted-foreground">Temporal trend analysis and predictions will be shown here</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: AnalysisPage -->
+            </div>
+        </main>
+    </div>
+    <!-- @END_COMPONENT: AppLayout -->
+
+    <script>
+        (function() {
+            // State management
+            const state = {
+                currentPage: 'analysis',
+                uploadedFiles: [],
+                analysisData: {}
+            };
+
+            // Page titles and subtitles
+            const pageConfig = {
+                dashboard: {
+                    title: 'Dashboard',
+                    subtitle: 'Overview of your research analytics'
+                },
+                upload: {
+                    title: 'Upload Papers',
+                    subtitle: 'Add new research papers for analysis'
+                },
+                library: {
+                    title: 'Research Library',
+                    subtitle: 'Manage and organize your papers'
+                },
+                analysis: {
+                    title: 'Analysis Results',
+                    subtitle: 'Detailed insights and findings'
+                }
+            };
+
+            // DOM elements
+            const sidebar = document.getElementById('sidebar');
+            const mobileOverlay = document.getElementById('mobileOverlay');
+            const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+            const closeMobileMenu = document.getElementById('closeMobileMenu');
+            const pageTitle = document.getElementById('pageTitle');
+            const pageSubtitle = document.getElementById('pageSubtitle');
+            const navItems = document.querySelectorAll('.nav-item');
+            const pages = document.querySelectorAll('.page');
+
+            // Navigation functionality
+            function showPage(pageName) {
+                state.currentPage = pageName;
+                
+                // Update page title and subtitle
+                const config = pageConfig[pageName];
+                if (config) {
+                    pageTitle.textContent = config.title;
+                    pageSubtitle.textContent = config.subtitle;
+                }
+                
+                // Hide all pages
+                pages.forEach(page => page.classList.add('hidden'));
+                
+                // Show selected page
+                const targetPage = document.getElementById(`${pageName}Page`);
+                if (targetPage) {
+                    targetPage.classList.remove('hidden');
+                }
+                
+                // Update navigation
+                navItems.forEach(item => {
+                    const page = item.getAttribute('data-page');
+                    if (page === pageName) {
+                        item.className = 'nav-item flex items-center gap-3 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground transition-colors';
+                    } else {
+                        item.className = 'nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors';
+                    }
+                });
+                
+                // Close mobile menu
+                closeMobileMenuHandler();
+            }
+
+            // Mobile menu handlers
+            function openMobileMenu() {
+                sidebar.classList.add('open');
+                mobileOverlay.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeMobileMenuHandler() {
+                sidebar.classList.remove('open');
+                mobileOverlay.classList.add('hidden');
+                document.body.style.overflow = '';
+            }
+
+            // File upload functionality
+            function initializeUpload() {
+                const uploadZone = document.getElementById('uploadZone');
+                const fileInput = document.getElementById('fileInput');
+                const browseBtn = document.getElementById('browseBtn');
+                const uploadQueue = document.getElementById('uploadQueue');
+
+                if (!uploadZone || !fileInput || !browseBtn) return;
+
+                // Browse button click
+                browseBtn.addEventListener('click', () => {
+                    fileInput.click();
+                });
+
+                // File input change
+                fileInput.addEventListener('change', (e) => {
+                    handleFiles(e.target.files);
+                });
+
+                // Drag and drop
+                uploadZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadZone.classList.add('drag-over');
+                });
+
+                uploadZone.addEventListener('dragleave', (e) => {
+                    e.preventDefault();
+                    uploadZone.classList.remove('drag-over');
+                });
+
+                uploadZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadZone.classList.remove('drag-over');
+                    handleFiles(e.dataTransfer.files);
+                });
+
+                // Click to upload
+                uploadZone.addEventListener('click', (e) => {
+                    if (e.target === uploadZone || e.target.closest('#uploadZone') === uploadZone) {
+                        if (!e.target.closest('button')) {
+                            fileInput.click();
+                        }
+                    }
+                });
+
+                function handleFiles(files) {
+                    Array.from(files).forEach(file => {
+                        if (file.type === 'application/pdf') {
+                            addFileToQueue(file);
+                            // TODO: Implement actual file upload logic
+                            simulateUpload(file);
+                        } else {
+                            // TODO: Show error toast for invalid file type
+                            console.error('Invalid file type. Only PDF files are supported.');
+                        }
+                    });
+                }
+
+                function addFileToQueue(file) {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'bg-card rounded-lg border border-border p-4';
+                    fileItem.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-file-pdf text-primary"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-foreground">${file.name}</h4>
+                                    <p class="text-sm text-muted-foreground">${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-24 h-2 bg-muted rounded-full overflow-hidden">
+                                    <div class="upload-progress h-full bg-primary rounded-full transition-all" style="width: 0%"></div>
+                                </div>
+                                <span class="text-sm text-muted-foreground">0%</span>
+                            </div>
+                        </div>
+                    `;
+                    uploadQueue.appendChild(fileItem);
+                    return fileItem;
+                }
+
+                function simulateUpload(file) {
+                    // TODO: Replace with actual upload implementation
+                    const fileItems = uploadQueue.querySelectorAll('.bg-card');
+                    const latestItem = fileItems[fileItems.length - 1];
+                    const progressBar = latestItem.querySelector('.upload-progress');
+                    const progressText = latestItem.querySelector('.text-sm.text-muted-foreground');
+                    
+                    let progress = 0;
+                    const interval = setInterval(() => {
+                        progress += Math.random() * 20;
+                        if (progress >= 100) {
+                            progress = 100;
+                            clearInterval(interval);
+                            progressText.textContent = 'Complete';
+                            progressBar.classList.remove('upload-progress');
+                            // TODO: Trigger analysis or move to library
+                        } else {
+                            progressText.textContent = `${Math.round(progress)}%`;
+                        }
+                        progressBar.style.width = `${progress}%`;
+                    }, 200);
+                }
+            }
+
+            // Analysis tabs functionality
+            function initializeAnalysisTabs() {
+                const tabButtons = document.querySelectorAll('.analysis-tab');
+                const tabContents = document.querySelectorAll('.tab-content');
+
+                tabButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const tabName = button.getAttribute('data-tab');
+                        
+                        // Update tab buttons
+                        tabButtons.forEach(btn => {
+                            if (btn === button) {
+                                btn.className = 'analysis-tab whitespace-nowrap py-4 px-1 border-b-2 border-primary font-medium text-sm text-primary';
+                            } else {
+                                btn.className = 'analysis-tab whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm text-muted-foreground hover:text-foreground hover:border-border';
+                            }
+                        });
+                        
+                        // Update tab contents
+                        tabContents.forEach(content => {
+                            if (content.id === `${tabName}Tab`) {
+                                content.classList.remove('hidden');
+                            } else {
+                                content.classList.add('hidden');
+                            }
+                        });
+                    });
+                });
+            }
+
+            // Event listeners
+            mobileMenuToggle.addEventListener('click', openMobileMenu);
+            closeMobileMenu.addEventListener('click', closeMobileMenuHandler);
+            mobileOverlay.addEventListener('click', closeMobileMenuHandler);
+
+            // Navigation clicks
+            navItems.forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const page = item.getAttribute('data-page');
+                    if (page) {
+                        showPage(page);
+                    }
+                });
+            });
+
+            // Initialize components
+            document.addEventListener('DOMContentLoaded', () => {
+                showPage(state.currentPage);
+                initializeUpload();
+                initializeAnalysisTabs();
+            });
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                if (window.innerWidth >= 1024) {
+                    closeMobileMenuHandler();
+                }
+            });
+
+            // TODO: Implement business logic, API calls, and state management
+            // TODO: Add error handling for failed uploads
+            // TODO: Implement real-time analysis updates
+            // TODO: Add notification system for user feedback
+            // TODO: Implement data persistence and retrieval
+        })();
+    </script>
+</body>
+</html>
